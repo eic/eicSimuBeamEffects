@@ -4,7 +4,9 @@
 #include "Pythia8/Pythia.h"
 #include "Pythia8/BeamShape.h"
 #include "Pythia8Plugins/HepMC3.h"
+#include "HepMC3/WriterAscii.h"
 #include "HepMC3/WriterAsciiHepMC2.h"
+#include "HepMC3/WriterRootTree.h"
 #include "HepMC3/GenRunInfo.h"
 #include "HepMC3/Attribute.h"
 #include "eicBeamShape.h"
@@ -15,6 +17,7 @@ using std::cout;
 using std::cerr;
 using std::endl;
 
+#include<memory>
 #include<string>
 using std::string;
 
@@ -39,7 +42,7 @@ int main(int argc, char* argv[])
   if(argc != 8)
     {
       cerr << "Wrong number of arguments" << endl;
-      cerr << "program.exe steer configuration hadronE leptonE xangle out.hist.root out.hepmc" << endl;
+      cerr << "program.exe steer configuration hadronE leptonE xangle out.hist.root out.hepmc3.tree.root (or out.hepmc3 for text)" << endl;
       exit(EXIT_FAILURE);
     }
 
@@ -107,8 +110,29 @@ int main(int argc, char* argv[])
   add_beam_config_to_run_info(run_info, myBeamShape);
 
   // Specify file where HepMC events will be stored.
-  HepMC3::WriterAscii ascii_io(hepmcOut, run_info); // Write in HepMC3 Format
-  //HepMC3::WriterAsciiHepMC2 ascii_io(hepmcOut, run_info); // Write in HepMC2 Format for Delphes
+  // A name that ends in .root gives a ROOT tree (.hepmc3.tree.root), any other name HepMC3 text.
+  const string hepmcName = hepmcOut;
+  const bool writeTree = hepmcName.size() > 5 && hepmcName.compare(hepmcName.size() - 5, 5, ".root") == 0;
+  if(writeTree)
+    {
+      // WriterRootTree crashes if it cannot open its file, so try first
+      std::unique_ptr<TFile> test(TFile::Open(hepmcOut,"recreate"));
+      if(!test || test->IsZombie())
+	{
+	  cerr << "Cannot write " << hepmcName << endl;
+	  exit(EXIT_FAILURE);
+	}
+    }
+  std::unique_ptr<HepMC3::Writer> hepmc_io;
+  if(writeTree) hepmc_io = std::make_unique<HepMC3::WriterRootTree>(hepmcName, run_info);
+  else hepmc_io = std::make_unique<HepMC3::WriterAscii>(hepmcName, run_info);
+  //hepmc_io = std::make_unique<HepMC3::WriterAsciiHepMC2>(hepmcName, run_info); // Write in HepMC2 Format for Delphes
+  if(hepmc_io->failed())
+    {
+      cerr << "Cannot write " << hepmcName << endl;
+      exit(EXIT_FAILURE);
+    }
+  ofile->cd(); // the tree writer opens its own ROOT file
 
   // Run
   int nevents = p8.mode("Main:numberOfEvents");
@@ -156,8 +180,10 @@ int main(int argc, char* argv[])
       topHepMC.fill_next_event( p8, &hepmcevt );
       
       // Write the HepMC event to file.
-      ascii_io.write_event(hepmcevt);
+      hepmc_io->write_event(hepmcevt);
     }
+
+  hepmc_io->close();
 
   // List Statistics  
   p8.stat();
