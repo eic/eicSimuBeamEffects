@@ -18,7 +18,9 @@ Enter eic-shell environment
 cmake -S . -B build
 cmake --build build
 
-bin/runBeamShape(HepMC) steerFile configFlag hadEnergy lepEnergy x-Angle out.hist.root (out.hepmc)
+bin/runBeamShape(HepMC) steerFile configFlag hadEnergy lepEnergy x-Angle out.hist.root (out.hepmc3.tree.root)
+
+runBeamShapeHepMC writes a ROOT tree if the name of the HepMC file ends in .root, and HepMC3 text otherwise.
 
 Note: x-Angle (crossing angle) needs to be input in radians, ie 0.025 for a 25 milliradian crossing angle. configFlag = 1 is for hiDiv, configFlag = 2 is for hiAcc, and configFlag = 3 is for when running eA energies (18x110, 10x110, 5x110, and 5x41).
 
@@ -30,21 +32,17 @@ Release `pythia8.316-1.0` documents the neutral-current DIS samples registered i
 
     epic:/EVGEN/DIS/pythia8.316-1.0/NC/noRad/ep/<lepton>x<hadron>/q2_<min>to<max>/
 
-They were generated with Pythia 8.316 from April to July 2026: 34 combinations of beam energy and Q2 range, 5 runs each. The release was tagged afterwards. Its code and steering files give the registered events of all runs, including those made before the 5x130 energy and the Q2 > 1000 range were added.
+They were generated with Pythia 8.316 from April to July 2026: 34 combinations of beam energy and Q2 range, 5 runs each. The release was tagged afterwards. Its code and steering files give the registered events of all runs, including those made before v1.0 and v1.1 were tagged.
 
 ### How they were made
 
-1. **Generate**, in `eic-shell`, with the steering file of the sample. All samples use the high divergence setting (configFlag 1) and the IP6 crossing angle (-0.025):
+In `eic-shell`, with the steering file of the sample. All samples use the high divergence setting (configFlag 1) and the IP6 crossing angle (-0.025):
 
-       cmake -S . -B build
-       cmake --build build
-       bin/runBeamShapeHepMC steerFiles/dis_eicBeam_hiDiv_10x100_10to100 1 100 10 -0.025 out.hist.root out.hepmc3
+    cmake -S . -B build
+    cmake --build build
+    bin/runBeamShapeHepMC steerFiles/dis_eicBeam_hiDiv_10x100_10to100 1 100 10 -0.025 out.hist.root out.hepmc3.tree.root
 
-2. **Convert** the HepMC3 text to a ROOT tree with [hepmc3ascii2root](https://github.com/eic/hepmc3ascii2root):
-
-       hepmc3ascii2root out.hepmc3 out.hepmc3.tree.root
-
-   The conversion command was not recorded at the time. In the same container, this converter (commit bba0b3c) gives a file of the same size as the registered one to within 215 bytes (checked for one complete file).
+At the time, the program wrote HepMC3 text only, and the text was converted to a ROOT tree in a second step. That command was not recorded. [hepmc3ascii2root](https://github.com/eic/hepmc3ascii2root) (commit bba0b3c) gives a file of the same size as the registered one to within 215 bytes (checked for one complete file). Writing the tree directly gives the same events: only the order in which a vertex lists its particles is different.
 
 There is no other step. The beam effects (crossing angle, divergence, momentum spread, vertex) come from `eicBeamShape`, so the afterburner must not be applied to these files. No radiative corrections are included.
 
@@ -62,7 +60,7 @@ To make a file again with its original seed:
 
     production/remake.sh pythia8.316-1.0_NC_noRad_ep_10x100_q2_10to100_run000
 
-A number of events can be given as second argument. The events are identical to the registered ones: the first 2,000 events of each of the 170 files were remade this way and compared number by number, and three files were compared in full. The ROOT file itself contains time stamps, so its checksum is different.
+A number of events can be given as second argument. The events are the same as the registered ones: the first 2,000 events of each of the 170 files were remade this way and compared number by number, and four files were compared in full. The checksum is different, because of the order at the vertices and the time stamps in the ROOT file.
 
 ### For the next version
 
