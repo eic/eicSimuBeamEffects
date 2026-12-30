@@ -52,7 +52,7 @@ Pythia skips an event that it cannot complete, so a file can hold slightly fewer
 
 The steering files have `Random:seed = 0`: Pythia takes the seed from the clock, so the seed is the start time of the run in seconds since 1970. The seeds were not recorded at the time. They were recovered from the time stamps in the registered files, by looking for the start time that gives the first event of the file.
 
-[production/pythia8.316-1.0.csv](production/pythia8.316-1.0.csv) lists for every registered file the steering file, beam energies, seed, number of events, size, adler32 checksum, and the ROOT version that wrote it.
+[production/pythia8.316-1.0.csv](production/pythia8.316-1.0.csv) lists for every registered file the steering file, configFlag, beam energies, crossing angle, seed, number of events, size, adler32 checksum, and the ROOT version that wrote it.
 
 The files with ROOT 6.38.00 (24 April to 10 July) were written in `eic_xl` 26.03 or 26.04, which cannot be told apart; 26.05 and 26.06 have the same ROOT version but write larger files. The files with ROOT 6.38.04 (20 July) were written in `eic_xl` 26.07. The container does not change the events.
 
@@ -64,4 +64,5 @@ A number of events can be given as second argument. The events are the same as t
 
 ### For the next version
 
-Set `Random:seed` to a different number for each run (1 to 900000000) and record it with the file.
+1. Set `Random:seed` to a different number for each run (1 to 900000000). With `Random:seed = 0`, two runs that start in the same second give the same events.
+2. Add a table `production/<version>.csv` with the same columns, where `<version>` is the release name at the start of the file names. `remake.sh` then works for the new files as well.
