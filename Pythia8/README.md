@@ -32,7 +32,7 @@ Release `pythia8.316-1.0` documents the neutral-current DIS samples registered i
 
     epic:/EVGEN/DIS/pythia8.316-1.0/NC/noRad/ep/<lepton>x<hadron>/q2_<min>to<max>/
 
-They were generated with Pythia 8.316 from April to July 2026: 34 combinations of beam energy and Q2 range, 5 runs each. The release was tagged afterwards. Its code and steering files give the registered events of all runs, including those made before v1.0 and v1.1 were tagged.
+They were generated with Pythia 8.316 from April to July 2026: 34 combinations of beam energy and Q2 range, 5 runs each (run000 to run004). In December 2026, 5 more runs (run005 to run009) were made for each of the 7 samples with Q2 above 1000, which now hold 2M events instead of 1M. The release was tagged afterwards. Its code and steering files give the registered events of all runs, including those made before v1.0 and v1.1 were tagged.
 
 ### How they were made
 
@@ -50,17 +50,29 @@ Pythia skips an event that it cannot complete, so a file can hold slightly fewer
 
 ### Seeds
 
-The steering files have `Random:seed = 0`: Pythia takes the seed from the clock, so the seed is the start time of the run in seconds since 1970. The seeds were not recorded at the time. They were recovered from the time stamps in the registered files, by looking for the start time that gives the first event of the file.
+The steering files have `Random:seed = 0`. For run000 to run004 it was left at that: Pythia takes the seed from the clock, so the seed is the start time of the run in seconds since 1970. The seeds were not recorded at the time. They were recovered from the time stamps in the registered files, by looking for the start time that gives the first event of the file.
+
+For run005 to run009 the seed was set for each file: 8316, two digits for the sample, three for the run (831601005 to 831607009). The seeds from the clock are all above 900000000, the highest value that `Random:seed` accepts, so they cannot be repeated.
 
 [production/pythia8.316-1.0.csv](production/pythia8.316-1.0.csv) lists for every registered file the steering file, configFlag, beam energies, crossing angle, seed, number of events, size, adler32 checksum, and the ROOT version that wrote it.
 
-The files with ROOT 6.38.00 (24 April to 10 July) were written in `eic_xl` 26.03 or 26.04, which cannot be told apart; 26.05 and 26.06 have the same ROOT version but write larger files. The files with ROOT 6.38.04 (20 July) were written in `eic_xl` 26.07. The container does not change the events.
+The files with ROOT 6.38.00 (24 April to 10 July) were written in `eic_xl` 26.03 or 26.04, which cannot be told apart; 26.05 and 26.06 have the same ROOT version but write larger files. The files with ROOT 6.38.04 were written in `eic_xl` 26.07: run000 to run004 of the samples with Q2 above 1000 (20 July) and all added runs (30 December, `eic_xl:26.07.0-stable`). The container does not change the events.
 
 To make a file again with its original seed:
 
     production/remake.sh pythia8.316-1.0_NC_noRad_ep_10x100_q2_10to100_run000
 
-A number of events can be given as second argument. The events are the same as the registered ones: the first 2,000 events of each of the 170 files were remade this way and compared number by number, and four files were compared in full. The checksum is different, because of the order at the vertices and the time stamps in the ROOT file.
+A number of events can be given as second argument. The events are the same as the registered ones: the first 2,000 events of each of the 170 files of run000 to run004 were remade this way and compared number by number, and four files were compared in full. One file of the added runs was also remade and compared in full. The checksum is different, because of the order at the vertices and the time stamps in the ROOT file.
+
+### More runs of the same samples
+
+New runs belong to the same version if the code and the steering files are those of the release.
+
+1. Add a row to [production/pythia8.316-1.0.csv](production/pythia8.316-1.0.csv) with the next free run number and a seed (1 to 900000000) that is not in the table yet.
+2. Make the file with `production/remake.sh <file name>`. It takes the seed from the row.
+3. Fill in the number of events, size, checksum and ROOT version.
+
+The rows of run005 to run009 were added after the release was tagged. The code and the steering files did not change.
 
 ### For the next version
 
